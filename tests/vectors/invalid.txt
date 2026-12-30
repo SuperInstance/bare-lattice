@@ -1,0 +1,14 @@
+# bare-lattice wire conformance vectors: invalid frames
+# format: <name> <hex-frame-or-EMPTY> <expected-error>
+# expected-error: too-short | bad-magic | bad-version | bad-length | payload-too-long | bad-crc
+empty - too-short
+short_9 b10201010007040000 too-short
+bad_magic b002010100070400000000051c3d bad-magic
+bad_version_1 b1010101000704000000000567b2 bad-version
+old_v1_le b101010003000200aa554eb0 bad-version
+bad_length b102010100070500000000051f48 bad-length
+trailing_byte b102010100070400000000051f4800 bad-length
+truncated_trailer b102010100070400000000051f bad-length
+payload_too_long b10201010000370000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 payload-too-long
+bad_crc_trailer b102010100070400000000051f49 bad-crc
+bad_crc_payload b102010100070400000100051f48 bad-crc
