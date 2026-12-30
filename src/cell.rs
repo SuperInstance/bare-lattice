@@ -913,8 +913,8 @@ impl<const K: usize> JoinSemilattice for MvRegister<K> {
             return;
         }
         let t = self.tag;
-        for i in 0..other.len as usize {
-            self.write(t, other.vals[i]);
+        for &v in &other.vals[..other.len as usize] {
+            self.write(t, v);
         }
     }
     fn absorbs(&self, other: &Self) -> bool {
@@ -1209,8 +1209,8 @@ impl<const N: usize> AtomicGCounter<N> {
     /// Total across all lanes (saturating sum in `u64`).
     pub fn total(&self) -> u64 {
         let mut sum = 0u64;
-        for i in 0..N {
-            sum = sum.saturating_add(self.lanes[i].load(Ordering::Acquire) as u64);
+        for lane in &self.lanes {
+            sum = sum.saturating_add(lane.load(Ordering::Acquire) as u64);
         }
         sum
     }
