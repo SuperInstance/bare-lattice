@@ -21,7 +21,6 @@ autoexamples = false
 autotests = false
 autobenches = false
 description = "no_std, zero-heap CRDT join cells, 64-byte CAN-FD frame codec and tear-free atomic snapshot for MCU/MPU hybrid boards"
-repository = "https://github.com/SuperInstance/bare-lattice"
 homepage = "https://crates.io/crates/bare-lattice"
 documentation = "https://docs.rs/bare-lattice"
 readme = "README.md"
@@ -38,6 +37,7 @@ categories = [
     "network-programming",
 ]
 license = "MIT"
+repository = "https://github.com/SuperInstance/bare-lattice"
 
 [features]
 crc-nibble = []
