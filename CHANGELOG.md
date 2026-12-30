@@ -10,6 +10,11 @@ mathematical consequence; `[measured]` observed by a local run;
 `[design]` proposal; `[inferred]` reasoned, not executed;
 `[unverified]` not checkable locally.
 
+## [0.2.1] - 2026-12-30
+
+### Changed
+- Metadata only: add `repository` (GitHub) and `homepage` (crates.io) links; no code changes.
+
 ## [Unreleased]
 
 ## [0.2.0] - 2026-12-29
