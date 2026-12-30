@@ -10,6 +10,21 @@ mathematical consequence; `[measured]` observed by a local run;
 `[design]` proposal; `[inferred]` reasoned, not executed;
 `[unverified]` not checkable locally.
 
+## [0.2.3] - 2026-12-30
+
+### Fixed
+- clippy 1.101 drift: needless_range_loop rewrite, behavior-preserving.
+  `src/cell.rs` now iterates the value slice and the lane array directly
+  (`&other.vals[..other.len as usize]`, `&self.lanes`) instead of indexing
+  them with range loops. Frame bytes, snapshots and the pinned golden vectors
+  (`tests/vectors/valid.txt`, `tests/vectors/invalid.txt`) are unchanged.
+
+### Changed
+- The published manifest is the human `Cargo.toml` again (it had been replaced
+  by the cargo-normalized copy); `repository`, `homepage` and
+  `documentation` values are unchanged and `.github/` is now excluded from
+  the package. No behaviour change beyond the rewrite above.
+
 ## [0.2.1] - 2026-12-30
 
 ### Changed
