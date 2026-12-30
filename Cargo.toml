@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.79"
 name = "bare-lattice"
-version = "0.2.1"
+version = "0.2.2"
 build = false
 autolib = false
 autobins = false
@@ -21,23 +21,24 @@ autoexamples = false
 autotests = false
 autobenches = false
 description = "no_std, zero-heap CRDT join cells, 64-byte CAN-FD frame codec and tear-free atomic snapshot for MCU/MPU hybrid boards"
+repository = "https://github.com/SuperInstance/bare-lattice"
 homepage = "https://crates.io/crates/bare-lattice"
 documentation = "https://docs.rs/bare-lattice"
 readme = "README.md"
 keywords = [
-    "no-std",
     "crdt",
     "can-fd",
-    "embedded",
-    "atomic",
+    "can-bus",
+    "mcu",
+    "conflict-free",
 ]
 categories = [
-    "no-std",
-    "embedded",
     "network-programming",
+    "embedded",
+    "no-std",
+    "no-std::no-alloc",
 ]
 license = "MIT"
-repository = "https://github.com/SuperInstance/bare-lattice"
 
 [features]
 crc-nibble = []
