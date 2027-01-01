@@ -1,5 +1,186 @@
 # RESULTS — bare-lattice prototype
 
+## 0.3.0 — verification hardening
+
+**Date:** 2027-01-01 UTC. **Scope:** `breakthroughs/rnd/bare-lattice` in
+worktree `/home/proart/tmp/wt-grok9-bare` on branch
+`grok/grok9-bare-refine-20270101`. Baseline is the published
+bare-lattice 0.2.3 tarball. `publish = false`. Not published.
+
+PRE-REGISTRATION.md sha256
+`d488fc634487e985b81f8d8f5661485a577613283ac8ad9d3cd053cb7948d2b5`
+(frozen before the first 0.3.0 test; unchanged after the run).
+
+A first freeze at 2027-01-01T02:16:10Z (sha256
+`65646d3df9ebbc2aa238dc45d3696e3521296494bcc044a92a3ae22e1eacbe4f`)
+stated the streaming law as `decode_checked` on the whole input. That
+wording is ill-posed for a byte-at-a-time decoder. The law was corrected
+once, still before any crate test. Denominators 3200 and 8000 stayed.
+
+### What 0.3.0 adds `[measured]`
+
+- Streaming-decoder mutation campaign in `tests/mutation.rs`.
+- `fuzz/` cargo-fuzz target `stream_decode` (excluded from the package).
+- `AtomicMaxF32` NaN policy rustdoc and `tests/nan_policy.rs`.
+- Single-writer preconditions expanded on `SeqSnapshot::publish` /
+  `try_publish` and `AtomicGCounter::bump_owner`. Signatures unchanged.
+- Ready-to-apply `ci.yml` and `.github/workflows/ci.yml`: host
+  test/clippy/fmt, MSRV 1.79, `thumbv6m-none-eabi` check,
+  `thumbv7em-none-eabihf` build, `thumbv8m.main-none-eabihf` build.
+  `dtolnay/rust-toolchain@stable` stays unpinned. Host and MSRV jobs
+  also run doctests, because `cargo test --all-targets` skips them.
+- `LICENSE-MIT` and `LICENSE-APACHE`. Dual license `MIT OR Apache-2.0`.
+- README compiled as a doctest.
+
+Wire v2, golden vectors, `src/frame.rs`, `src/cts.rs`, and
+`AtomicMaxF32::key` / `from_key` stayed byte-identical to 0.2.3.
+
+Golden hashes, unchanged:
+
+- `tests/vectors/valid.txt`
+  `1a34ed9cfa899828ae2f8efa412fab3f5011fa95de0019772c03f3291a8f53dc`
+- `tests/vectors/invalid.txt`
+  `bffcf979d1923c9ff83c72422e14b3d41557e130c9db071c6a5c5d6d46e8b874`
+- `src/frame.rs`
+  `bf74f85625276f02d066f7474e1a5f907e400cd87bbda316c3ef1b0d9ace18d8`
+- `src/cts.rs`
+  `de0ae46cf6e80f31967665f1c9c56a9f1b8e0e5533cb4b3341c45be4cfe98971`
+
+### Gates `[measured]`
+
+| Gate | Result |
+|---|---|
+| `cargo test --locked` stable 1.99.1 | **PASS** — 59 integration + 3 doctests |
+| `cargo test --locked --all-features` stable | **PASS** — 61 integration + 3 doctests |
+| `cargo test --locked --features crc-nibble` | **PASS** — 59 + 3 |
+| `cargo test --locked --features critical-section` | **PASS** — 61 + 3 |
+| `cargo +1.79.0 test --locked` | **PASS** — same counts; lock v4 readable |
+| `cargo +1.79.0 test --locked --all-features` | **PASS** |
+| `cargo +1.101.0 clippy --all-targets --locked -- -D warnings` | **PASS** (default and all features) |
+| `cargo +1.101.0 fmt --check` | **PASS** |
+| `cargo check --target thumbv6m-none-eabi` | **PASS** (default and `critical-section`) |
+| `cargo build --release --target thumbv7em-none-eabihf` | **PASS** |
+| `cargo build --release --target thumbv8m.main-none-eabihf` | **PASS** |
+| `cargo publish` | **not run** |
+
+Default split: cts 5, frame 14, laws 24, property 3, router 4, snapshot 5,
+mutation 3, nan_policy 1, plus 2 lib doctests and 1 README doctest.
+`--features critical-section` adds the 2 cs tests.
+
+The lock-aside procedure was pre-registered and not used. Cargo 1.79
+read lockfile version 4.
+
+Clippy 1.101 first failed on `tests/mutation.rs` `type_complexity`. The
+repair is a `FrameView` alias. Decoder behaviour did not change. Mutation
+denominators re-fired identically after the alias.
+
+### Frozen 0.2.3 suite `[measured]`
+
+K-SUITE: original default tests re-fired **57/57** (55 integration + 2
+lib doctests). `--features critical-section` original **59/59**.
+
+Existing denominators re-fired:
+
+- 896 single-bit flips on sample lengths 0/1/17/54, 0 accepted
+- 112 truncation cuts, 0 accepted
+- 8 trailing-byte cases, 0 accepted
+- property: 24000 law rounds, 0 violations; wire 3000 frames / 12000
+  flips rejected
+- snapshot model: `interleavings=495 torn_interleavings=346 accepted=3
+  accepted_torn=0 refused=492`
+- host stress: 100000 publishes, 0 tears. One stable run printed
+  `host_stress accepted=2264 refused=12947`. Accepted/refused counts
+  vary; the no-tear assertion is the frozen check.
+
+### Mutation campaign K-MUT-1 `[measured]`
+
+```
+planted_flips=3200 caught=3200 caught/planted=3200/3200 law_violations/planted=0/3200 slice_rejected/planted=3200/3200
+seeded_rounds=8000 law_violations/rounds=0/8000
+invalid_goldens rejected/total=11/11
+```
+
+SplitMix64 seed `0x0D3C_0DE2_2026_0101`. Pass required caught/planted
+3200/3200 and law_violations 0/3200 and 0/8000. Kills not triggered.
+PRE-REGISTRATION was not retuned.
+
+### cargo-fuzz K-FUZZ `[measured]`
+
+`cargo +nightly fuzz run stream_decode -- -max_total_time=45` on
+nightly 1.103.0-nightly, cargo-fuzz 0.13.2:
+
+```
+Done 1711826 runs in 46 second(s)
+stat::number_of_executed_units: 1711826
+fuzz_run=0
+```
+
+Coverage 164, features 577, corpus 110 units at DONE. Crash artifacts
+**0/1** campaign (artifacts directory empty). Seed corpus started at
+16 named golden frames. libFuzzer then wrote 106 hashed coverage units;
+those units stay local. The 16 named seeds are the committed corpus.
+
+`libfuzzer-sys 0.4.13` is fuzz-only. The library stays zero third-party
+deps. `fuzz/` is excluded from the package.
+
+### NaN contract K-NAN `[measured]`
+
+`nan_contract checks=4/4`. Canonical quiet NaN `0x7FC0_0000` keys above
+`+inf`. Join of `+inf` with that NaN yields NaN. `key` / `from_key`
+bodies match 0.2.3.
+
+### miri `[measured]`
+
+`cargo +nightly miri test` with `MIRIFLAGS=-Zmiri-disable-isolation`:
+
+| Suite | Result |
+|---|---|
+| cts | 5/5 |
+| frame | 14/14 |
+| laws | 24/24 |
+| router | 4/4 |
+| nan_policy | 1/1 |
+| mutation | 3/3 |
+| property | 3/3 |
+| snapshot sequential | 4/4 |
+| `host_stress_single_writer_never_tears` | skipped under miri |
+
+Executed miri tests **58/58**. The host stress test uses threads and
+100000 publishes; it is skipped under miri and disclosed. Host stress
+still runs on stable and MSRV. No miri finding.
+
+### Single-writer K-WRITER `[measured]` docs / `[design]` enforcement
+
+`publish`, `try_publish`, and `bump_owner` keep their 0.2.3 signatures.
+Docs name the precondition, the race if broken, and that `try_publish`
+is not multi-writer support. The type system still does not enforce
+the rule.
+
+### Blast radius `[measured]`
+
+- crates.io reverse dependencies of bare-lattice: **0/0**
+- crates.io max version remains 0.2.3; 0.3.0 tarball probe 404
+- no estate `Cargo.toml` depends on bare-lattice
+- scratch `cargo tree` of memory-lattice 0.2.0: bare-lattice crate
+  absent. memory-lattice maps this crate and does not depend on it
+  (MSRV 1.79 > memory-lattice 1.70)
+
+### Honest limits (0.3.0)
+
+- No hardware WCET. No board run. Thumb legs are compile/check only.
+  `[unverified]`
+- No Kani. Named in the audit line; out of this task scope. `[design]`
+- CRC-16 detects accidents, not attackers. `[design]`
+- Single-writer is not type-enforced. `[design]`
+- `AtomicMaxF32` NaN handling is a documented bit-key contract, not
+  IEEE numeric max. `[measured]` contract test
+- Finite law domains stay finite. `[measured]`
+- cargo-fuzz campaign is 45 seconds on this host, not a continuous
+  fuzz farm. `[measured]` for this run
+- miri host_stress skipped. `[measured]` skip
+
+---
+
 ## 0.2.0 — tester-feedback release (task bl-04, re-dispatch)
 
 **Date:** 2026-12-30 UTC / 2026-12-29–30 AKST. **Scope:** `prototype/` only

@@ -130,6 +130,10 @@ pub use frame::{
 pub use router::{Cell, Changed, Slot, Table};
 pub use snapshot::{PublishError, SeqSnapshot};
 
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;
+
 // Compile-time footprint and frame checks (DESIGN.md §6 SRAM table + 0.2 cells).
 const _: () = {
     assert!(core::mem::size_of::<OrCell>() == 4);

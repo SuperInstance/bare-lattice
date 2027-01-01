@@ -32,6 +32,9 @@ pub enum PublishError {
 ///   odd version and a lost CAS, but two writers that both observe an even
 ///   version still race on the word writes; it is a debug/hygiene check, not
 ///   multi-writer support.
+/// - The type system does not enforce the single-writer rule. The caller
+///   owns exclusion (interrupt mask, critical section, or a single owner
+///   task). Breaking it can publish a torn mix that `read` then accepts.
 /// - `WORDS` words are logical state; each word is an `AtomicU32`, so no
 ///   `unsafe` is needed.
 ///
@@ -91,6 +94,9 @@ impl<const WORDS: usize> SeqSnapshot<WORDS> {
     /// Single-writer publish: the version is odd while the words are in flux.
     ///
     /// The caller must ensure only one writer calls this at a time.
+    /// Concurrent `publish` is undefined for the seqlock invariant: both
+    /// writers can observe the same even version, both store an odd marker,
+    /// and readers can accept a mix of the two writes.
     pub fn publish(&self, src: &[u32; WORDS]) {
         let v = self.version.load(Ordering::Relaxed);
         self.version.store(v.wrapping_add(1), Ordering::Release);

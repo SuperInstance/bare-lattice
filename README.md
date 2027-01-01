@@ -140,6 +140,8 @@ bump rules live in the rustdoc and CHANGELOG.
 - **Armv8-M mainline (Cortex-M33/M55/M85, `thumbv8m.main-none-eabihf`)**:
   full support. Release build passes; `fetch_or`/`fetch_max`/`fetch_min`
   lower to `ldaex`/`stlex` exclusive loops (verified in emitted assembly).
+- **Armv7E-M (Cortex-M4/M7, `thumbv7em-none-eabihf`)**: 32-bit RMW atomics
+  are present; release build is a CI leg. No hardware run yet.
 - **Armv6-M (Cortex-M0/M0+, `thumbv6m-none-eabi`)**: no 32-bit RMW atomics —
   the `fetch_*` joins are absent at compile time (`target_has_atomic`
   gating), load/store atomics remain. Use feature `critical-section`
@@ -156,19 +158,34 @@ keep it — const `f32::to_bits` needs 1.83).
   configuration.
 - **Single-writer preconditions** are documented, not type-enforced:
   `SeqSnapshot::publish`/`try_publish` and `AtomicGCounter::bump_owner`.
+  One writer owns `publish`. Two concurrent publishers can both observe
+  the same even version and break the odd/even invariant; `read` can then
+  accept a torn mix. `try_publish` rejects an already-odd version and a
+  lost CAS; it is not multi-writer support. `bump_owner` is load + add +
+  store on lane 0; a second concurrent owner loses increments. Remote
+  `fetch_max` lanes may run concurrently. Exclusion is the caller's job
+  (interrupt mask, critical section, or one owner task).
 - **Atomic joins cover 32-bit words only.** Multi-word handoff goes through
   `SeqSnapshot` over raw words; there is no generic `SnapshotCell<T>` — a
   seqlock owning a non-atomic `T` would need `unsafe`, which this crate
   forbids.
-- **`AtomicMaxF32` does not order NaN.** NaN inputs map by raw bit pattern;
-  keep NaN out of sensor data.
+- **`AtomicMaxF32` does not order NaN.** IEEE numeric max is undefined for
+  NaN, and this cell does not invent one. The bit-key maps a positive
+  quiet NaN above `+inf` and a negative NaN below `-inf`, so a NaN can win
+  a join and `get` can return NaN. Keep NaN out of sensor data. The
+  contract is pinned in `tests/nan_policy.rs`; the bit-key is unchanged
+  from 0.2.3.
 - **Finite law domains.** Semilattice/delta/changed laws are checked
   exhaustively over 12-value boundary domains (1728 triples per family) and
   by seeded property tests (2000 rounds per family), not all 2^32 values;
   the algebraic laws hold by construction.
-- **No hardware WCET, no Kani/fuzz/miri, no CI matrix yet.** Torn-snapshot
-  evidence is the deterministic interleaving model plus host stress. The
-  `critical-section` fallback is compile/link-tested only.
+- **No hardware WCET, no Kani.** Thumb builds are compile/check only. The
+  `critical-section` fallback is compile/link-tested only. Torn-snapshot
+  evidence is the deterministic interleaving model plus host stress.
+  0.3.0 adds a streaming-decoder mutation campaign, a `fuzz/` cargo-fuzz
+  target, miri on the core tests, and a ready-to-apply `ci.yml` with
+  thumbv6m / thumbv7em / thumbv8m legs. Measured denominators live in
+  `RESULTS.md`.
 
 Design notes and measurement records live off-repo (in the research area that
 produced this crate); this README is self-contained for users of the crate.

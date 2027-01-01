@@ -13,9 +13,14 @@
 edition = "2021"
 rust-version = "1.79"
 name = "bare-lattice"
-version = "0.2.3"
+version = "0.3.0"
 build = false
-exclude = [".github/"]
+exclude = [
+    ".github/",
+    "fuzz/",
+    "ci.yml",
+]
+publish = true
 autolib = false
 autobins = false
 autoexamples = false
@@ -38,7 +43,7 @@ categories = [
     "no-std",
     "no-std::no-alloc",
 ]
-license = "MIT"
+license = "MIT OR Apache-2.0"
 repository = "https://github.com/SuperInstance/bare-lattice"
 
 [features]
@@ -69,6 +74,14 @@ path = "tests/frame.rs"
 [[test]]
 name = "laws"
 path = "tests/laws.rs"
+
+[[test]]
+name = "mutation"
+path = "tests/mutation.rs"
+
+[[test]]
+name = "nan_policy"
+path = "tests/nan_policy.rs"
 
 [[test]]
 name = "property"

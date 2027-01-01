@@ -1133,9 +1133,22 @@ impl AtomicJoinSemilattice for AtomicMaxI32 {
 /// bit set; the resulting `u32` is order-isomorphic to `f32` for all non-NaN
 /// values (including `-0.0 < +0.0` and infinities). 4 B.
 ///
-/// NaN inputs are not supported for ordering: they map by raw bit pattern
-/// (a bit-key total order, so the cell still joins consistently, but `get`
-/// may return a NaN). Keep NaN out of sensor data.
+/// # NaN policy
+///
+/// `AtomicMaxF32` does **not** order NaN. IEEE-754 numeric max is undefined
+/// for NaN, and this cell does not invent an ordering. [`AtomicMaxF32::key`]
+/// maps every `f32`, including NaN, by the same bit transform used for
+/// finite values:
+///
+/// - a positive quiet NaN (`0x7FC0_0000`) keys **above** `+inf`
+/// - a negative NaN keys **below** `-inf`
+/// - distinct NaN payloads stay distinct keys
+///
+/// The cell therefore still joins as a total order on `u32` keys, and
+/// `get` may return a NaN if a NaN key won. Callers that need numeric max
+/// must keep NaN out of the input (sensor pipelines should reject or
+/// quarantine NaN before `join`). This contract is pinned by
+/// `tests/nan_policy.rs`. The bit-key itself is the 0.2.3 function.
 #[derive(Debug, Default)]
 pub struct AtomicMaxF32(AtomicU32);
 
@@ -1200,6 +1213,15 @@ impl<const N: usize> AtomicGCounter<N> {
     }
     /// Owner-lane increment (lane 0): single-writer load + saturating add +
     /// store. Do not call concurrently with another writer on lane 0.
+    ///
+    /// # Single-writer precondition
+    ///
+    /// Lane 0 has exactly one writer. `bump_owner` is a plain
+    /// load + saturating add + store, not a CAS loop and not `fetch_add`.
+    /// Two concurrent `bump_owner` callers can lose an increment. Remote
+    /// lanes are merged with `fetch_max` and may run concurrently with the
+    /// owner and with each other. The type system does not enforce the
+    /// owner-lane precondition.
     pub fn bump_owner(&self, by: u32) -> u32 {
         let cur = self.lanes[0].load(Ordering::Relaxed);
         let next = cur.saturating_add(by);

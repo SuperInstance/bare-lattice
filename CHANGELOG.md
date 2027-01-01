@@ -10,6 +10,26 @@ mathematical consequence; `[measured]` observed by a local run;
 `[design]` proposal; `[inferred]` reasoned, not executed;
 `[unverified]` not checkable locally.
 
+## [0.3.0] - 2027-01-01
+
+Verification hardening. Wire v2, golden vectors, and cell bit-keys stay
+byte-identical to 0.2.3. No public signature is removed.
+
+### Added
+- Streaming-decoder mutation campaign (`tests/mutation.rs`) with planted
+  golden bit-flips and a seeded corpus mutator. Denominators print.
+- `fuzz/` cargo-fuzz target `stream_decode` (excluded from the package).
+- `AtomicMaxF32` NaN policy documentation and `tests/nan_policy.rs`.
+- Single-writer preconditions expanded on `SeqSnapshot` and
+  `AtomicGCounter::bump_owner`.
+- Ready-to-apply `ci.yml` with host, MSRV 1.79, thumbv6m, thumbv7em and
+  thumbv8m legs.
+- `LICENSE-MIT` and `LICENSE-APACHE`. Dual license `MIT OR Apache-2.0`.
+
+### Unchanged
+- Wire version 2, `tests/vectors/{valid,invalid}.txt`, CRC, and
+  `AtomicMaxF32::key` / `from_key`.
+
 ## [0.2.3] - 2026-12-30
 
 ### Fixed
