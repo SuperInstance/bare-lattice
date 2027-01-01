@@ -5,7 +5,7 @@
 **Date:** 2027-01-01 UTC. **Scope:** `breakthroughs/rnd/bare-lattice` in
 worktree `/home/proart/tmp/wt-grok9-bare` on branch
 `grok/grok9-bare-refine-20270101`. Baseline is the published
-bare-lattice 0.2.3 tarball. `publish = false`. Not published.
+bare-lattice 0.2.3 tarball. `publish = false` at that session. Not published in that session. Subsequently published on crates.io (max 0.3.0 at this prose correction).
 
 PRE-REGISTRATION.md sha256
 `d488fc634487e985b81f8d8f5661485a577613283ac8ad9d3cd053cb7948d2b5`
@@ -159,7 +159,7 @@ the rule.
 ### Blast radius `[measured]`
 
 - crates.io reverse dependencies of bare-lattice: **0/0**
-- crates.io max version remains 0.2.3; 0.3.0 tarball probe 404
+- crates.io max version remained 0.2.3 at that fetch; 0.3.0 tarball probe 404. Subsequently published on crates.io (max 0.3.0 at this prose correction).
 - no estate `Cargo.toml` depends on bare-lattice
 - scratch `cargo tree` of memory-lattice 0.2.0: bare-lattice crate
   absent. memory-lattice maps this crate and does not depend on it
@@ -321,7 +321,7 @@ feature ships with these numbers documented instead. On-target difference
 sha256 are recorded in the `outside-fixes/OFIX-STATUS.md` bl-04 row (single
 source of truth: this file ships inside the tarball, so pinning its own hash
 here would be circular). Extracted-package `cargo test` +
-`cargo test --release`: PASS (55 + 2 each). Not published.
+`cargo test --release`: PASS (55 + 2 each). Not published at that 0.2.0 package session. Subsequently published on crates.io.
 
 ### Honest limits (0.2.0)
 
@@ -353,7 +353,7 @@ observed by a local run; `[design]` proposal; `[inferred]` reasoned, not execute
 
 ## What was built
 
-Crate `bare-lattice` (`publish = false`, edition 2021, zero dependencies, `#![no_std]`,
+Crate `bare-lattice` (`publish = false` at the prototype session, edition 2021, zero dependencies, `#![no_std]`,
 `#![forbid(unsafe_code)]`), evolved from `scratch/api-sketch/`:
 
 | File | LOC | Contents |
@@ -495,7 +495,7 @@ Target `thumbv8m.main-none-eabihf` was already installed. Rustc 1.99.1 release a
 | 5 | Accepted torn snapshot > 0 | **Not triggered** — deterministic model: 0 accepted torn over 495 interleavings; 492 interrupted interleavings returned `None`; host stress 0 tears over 100,000 publishes `[measured]`. |
 | 6 | Hardware WCET over threshold (or 2× after one optimization attempt) | **Not checked — unverified.** Board detached; no cycles measured. Only static instruction counts above `[inferred]`; DESIGN thresholds (join mean ≤ 40 / max ≤ 64, Lww ≤ 50, frame ≤ 5,000, snapshot tries=4/WORDS=8 ≤ 300 cycles) remain `[design]`/`[unverified]`. |
 | 7 | No real consumer bridge within scope | **Not checked in bl-02 — out of scope.** No csfl-sync adapter built; DESIGN §3 boundary remains `[design]`/`[unverified]`. |
-| 8 | Name taken at publish | **Not triggered / not re-checked** — crate has `publish = false`; no network used; DESIGN.md recorded the crates.io name free at bl-01 `[measured there]`. |
+| 8 | Name taken at publish | **Not triggered / not re-checked** — crate had `publish = false` at that prototype session; no network used; DESIGN.md recorded the crates.io name free at bl-01 `[measured there]`. Subsequently published on crates.io. |
 | 9 | Single-copy-atomicity premise contradicted on target | **Not tested — unverified.** No hardware run; premise (Armv8-M single-copy atomic ≤32-bit aligned access) is not contradicted locally, only unchecked. |
 
 ## Honest limits `[design]` / `[unverified]`
