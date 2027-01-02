@@ -48,8 +48,11 @@ pub enum PublishError {
 ///
 /// # Ordering audit
 ///
-/// - Writer: version `store(v+1, Release)` publishes the odd marker before
-///   the relaxed word stores; the trailing `store(v+2, Release)` makes the
+/// - Writer: `store(v+1)` then `fence(Release)` makes the odd marker visible
+///   before any of the relaxed word stores: a reader that sees a new word and
+///   then runs its own `fence(Acquire)` must also see the odd marker. A
+///   `store(v+1, Release)` alone does not do this, and tore on Armv8-A before
+///   0.3.1. The trailing `store(v+2, Release)` makes the
 ///   word stores visible before readers that load the even version with
 ///   `Acquire`.
 /// - Reader: `load(Acquire)` of v1 orders the subsequent relaxed word loads
@@ -99,7 +102,10 @@ impl<const WORDS: usize> SeqSnapshot<WORDS> {
     /// and readers can accept a mix of the two writes.
     pub fn publish(&self, src: &[u32; WORDS]) {
         let v = self.version.load(Ordering::Relaxed);
-        self.version.store(v.wrapping_add(1), Ordering::Release);
+        self.version.store(v.wrapping_add(1), Ordering::Relaxed);
+        // A release *store* orders what came before it. Only a fence keeps the
+        // word stores below from becoming visible before the odd marker.
+        fence(Ordering::Release);
         for (dst, &s) in self.words.iter().zip(src.iter()) {
             dst.store(s, Ordering::Relaxed);
         }
@@ -124,6 +130,8 @@ impl<const WORDS: usize> SeqSnapshot<WORDS> {
         self.version
             .compare_exchange(v, v.wrapping_add(1), Ordering::AcqRel, Ordering::Acquire)
             .map_err(|_| PublishError::Busy)?;
+        // Same reason as in `publish`.
+        fence(Ordering::Release);
         for (dst, &s) in self.words.iter().zip(src.iter()) {
             dst.store(s, Ordering::Relaxed);
         }

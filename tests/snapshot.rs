@@ -204,6 +204,49 @@ fn host_stress_single_writer_never_tears() {
 }
 
 #[test]
+fn host_stress_try_publish_never_tears() {
+    const WORDS: usize = 8;
+    const WRITES: u32 = 100_000;
+
+    let snap = Arc::new(SeqSnapshot::<WORDS>::new());
+    let done = Arc::new(AtomicBool::new(false));
+    let writer_snap = Arc::clone(&snap);
+    let writer_done = Arc::clone(&done);
+
+    let writer = thread::spawn(move || {
+        for g in 1..=WRITES {
+            writer_snap.try_publish(&[g; WORDS]).unwrap();
+        }
+        writer_done.store(true, Ordering::Release);
+    });
+
+    let mut accepted = 0u64;
+    let mut refused = 0u64;
+    loop {
+        match snap.read(8) {
+            Some(v) => {
+                accepted += 1;
+                let first = v[0];
+                assert!(v.iter().all(|&x| x == first), "torn snapshot: {v:?}");
+                assert!(first <= WRITES, "unexpected generation {first}");
+                if done.load(Ordering::Acquire) {
+                    break;
+                }
+            }
+            None => {
+                refused += 1;
+                thread::yield_now();
+            }
+        }
+    }
+    writer.join().unwrap();
+
+    assert_eq!(snap.read(8), Some([WRITES; WORDS]));
+    assert!(accepted > 0);
+    println!("host_stress accepted={accepted} refused={refused}");
+}
+
+#[test]
 fn read_into_sequence_and_has_changed() {
     let snap = SeqSnapshot::<4>::new();
     assert_eq!(snap.sequence(), 0);
