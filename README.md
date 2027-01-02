@@ -189,3 +189,7 @@ keep it — const `f32::to_bits` needs 1.83).
 
 Design notes and measurement records live off-repo (in the research area that
 produced this crate); this README is self-contained for users of the crate.
+
+## License
+
+MIT OR Apache-2.0 — see [`LICENSE-MIT`](LICENSE-MIT) and [`LICENSE-APACHE`](LICENSE-APACHE).

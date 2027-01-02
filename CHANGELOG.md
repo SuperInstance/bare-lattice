@@ -10,6 +10,26 @@ mathematical consequence; `[measured]` observed by a local run;
 `[design]` proposal; `[inferred]` reasoned, not executed;
 `[unverified]` not checkable locally.
 
+## 0.3.1 — 2027-01-01
+
+### Fixed
+
+- `SeqSnapshot::publish` and `try_publish` could let a reader accept a torn
+  snapshot on ARM. The odd version marker was a release store, which does not
+  keep the later word stores behind it. A release fence now follows it.
+  `[measured]` on a Jetson (Armv8-A, 8 words, 100,000 publishes a run):
+  `host_stress_single_writer_never_tears` failed in 100 of 100 debug runs and
+  25 of 100 release runs before, and in 0 of 100 of each after. x86-64 hides
+  the fault, and earlier releases were only stress-tested there. Every release
+  with `SeqSnapshot` before this one is affected.
+- `tests/snapshot.rs` now stresses `try_publish` too.
+
+### Changed
+
+Present-tense unpublished claims
+are corrected to publication truth: `bare-lattice` 0.3.0 is live on crates.io.
+Historical build-session measurements and dated HTTP 404 records stay.
+
 ## [0.3.0] - 2027-01-01
 
 Verification hardening. Wire v2, golden vectors, and cell bit-keys stay
